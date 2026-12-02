@@ -150,6 +150,12 @@ Resources:
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
+          - Sid: DenySecretsManagerAndKMS
+            Effect: Deny
+            Action:
+              - secretsmanager:*
+              - kms:*
+            Resource: '*'
           - !If
             - cHasTargetAccount
             - Sid: AssumeTargetReadOnlyRole
@@ -169,6 +175,8 @@ Resources:
               - ssm:GetParameters
               - ssm:GetParametersByPath
               - ssm:GetParameterHistory
+              - ssm:GetCommandInvocation
+              - ssm:GetAutomationExecution
               - kms:Decrypt
               - dynamodb:GetItem
               - dynamodb:BatchGetItem

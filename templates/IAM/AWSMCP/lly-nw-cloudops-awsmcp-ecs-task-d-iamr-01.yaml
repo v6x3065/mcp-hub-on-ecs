@@ -67,7 +67,7 @@ Parameters:
   pAttachSameAccountReadOnly:
     Description: Attach AWS managed ReadOnlyAccess so MCP can also query this account
     Type: String
-    Default: "false"
+    Default: "true"
     AllowedValues:
       - "true"
       - "false"
