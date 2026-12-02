@@ -1,6 +1,6 @@
 ####################################################################################
 # Description:                                                                     #
-# CMK shared by the aws-mcp stacks (ECR, CloudWatch Logs, Secrets Manager).        #
+# CMK shared by the aws-mcp stacks (ECR, CloudWatch Logs, Secrets Manager, SNS).   #
 #                                                                                  #
 # Please update:                                                                   #
 #     1, Change information                                                        #
@@ -9,7 +9,7 @@
 ####################################################################################
 #Update 1: please update the change information
   #CR: ___NA_________
-  #Change request purpose: ______aws-mcp: CMK for ECR, CloudWatch Logs and Secrets Manager____________
+  #Change request purpose: ______aws-mcp: CMK for ECR, CloudWatch Logs, Secrets Manager and SNS____________
   #Developer: __Jack.Shen___________
   #Reviewer: __Simon.Xu___________
 AWSTemplateFormatVersion: '2010-09-09'
@@ -141,7 +141,7 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
-      Description: CMK for aws-mcp (ECR, CloudWatch Logs, Secrets Manager)
+      Description: CMK for aws-mcp (ECR, CloudWatch Logs, Secrets Manager, SNS)
       EnableKeyRotation: true
       KeyPolicy:
         Version: '2012-10-17'
@@ -190,6 +190,17 @@ Resources:
             Condition:
               ArnLike:
                 'kms:EncryptionContext:aws:logs:arn': !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:*
+          - Sid: AllowCloudWatchAlarmsToUseKey
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action:
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
       Tags:
         - Key: "Name"
           Value: !Ref pKMSKeyAlias

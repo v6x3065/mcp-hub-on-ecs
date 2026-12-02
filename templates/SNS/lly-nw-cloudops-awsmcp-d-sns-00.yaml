@@ -1,0 +1,229 @@
+####################################################################################
+# Description:                                                                     #
+# SNS topic of the CloudOps alert intake (instance 00).                            #
+# CloudWatch alarms publish to this topic; the topic sends email-json to the       #
+# shared mailbox CN_CloudOps_Alerts@lilly.com, which the alert flow scans.         #
+# KMS encrypted with the aws-mcp CMK. The CMK key policy must allow                #
+# cloudwatch.amazonaws.com kms:Decrypt / kms:GenerateDataKey*, otherwise           #
+# alarm notifications are dropped (see deploy notes).                              #
+# The email subscription stays PendingConfirmation until it is confirmed           #
+# with the token from the confirmation mail (aws sns confirm-subscription).        #
+#                                                                                  #
+# Please update:                                                                   #
+#     1, Change information                                                        #
+#     2, Parameter Default values                                                  #
+#     3, Tag Parameter Default values (keep identical to standards/tags.yaml) #
+####################################################################################
+#Update 1: please update the change information
+  #CR: ___NA_________
+  #Change request purpose: ______aws-mcp: SNS topic for alert intake____________
+  #Developer: __Jack.Shen___________
+  #Reviewer: __Simon.Xu___________
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Lilly China CloudOps Code for aws-mcp SNS Topic (alert intake)
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      -
+        Label:
+          default: Topic Info.
+        Parameters:
+          - pTopicName
+          - pAlertEmail
+      -
+        Label:
+          default: Upstream Stacks
+        Parameters:
+          - pKmsStackName
+      -
+        Label:
+          default: Tags
+        Parameters:
+          - pApplNameTag
+          - pAdminTeamTag
+          - pApplicationCiTag
+          - pPrimaryItContactTag
+          - pSNOWRequestIdTag
+          - pSystemOwnerTag
+          - pSystemCustodianTag
+          - pCostCenterTag
+          - pMLPSTag
+          - pEnvironmentTag
+          - pDataClassificationTag
+          - pBusinessAreaTag
+          - pLevel1BusinessAreaTag
+      -
+        Label:
+          default: Developer and Reviewer
+        Parameters:
+          - pDeveloper
+          - pReviewer
+#Update 2: please update all Parameter Default values
+Parameters:
+  pTopicName:
+    Description: Name of the SNS topic (resource name)
+    Type: String
+    Default: "lly-nw-cloudops-awsmcp-d-sns-00"
+  pAlertEmail:
+    Description: Shared mailbox that receives alarm notifications (email-json)
+    Type: String
+    Default: "CN_CloudOps_Alerts@lilly.com"
+  pKmsStackName:
+    Description: Stack that exports the CMK (KeyArn)
+    Type: String
+    Default: "lly-nw-cloudops-awsmcp-d-kms-01"
+#Update 3: please update Tag Parameter Default values
+  pApplNameTag:
+    Description: Application Name Tag Value
+    Type: String
+    Default: "aws-mcp"
+  pAdminTeamTag:
+    Description: Admin Team Tag Value
+    Type: String
+    Default: "GISS"
+  pApplicationCiTag:
+    Description: Application Ci Tag Value
+    Type: String
+    Default: "CI00000000000000"
+  pPrimaryItContactTag:
+    Description: Primary IT Contact Tag Value
+    Type: String
+    Default: "cn_it_infra_cloud_ops@lists.lilly.com"
+  pSNOWRequestIdTag:
+    Description: Snow Request Id Tag Value
+    Type: String
+    Default: "CHG3151871"
+  pSystemOwnerTag:
+    Description: System Owner Tag Value
+    Type: String
+    Default: "xu_ming_ming@lilly.com"
+  pSystemCustodianTag:
+    Description: SystemCustodian Tag Value
+    Type: String
+    Default: "shen_jun_jack@lilly.com"
+  pCostCenterTag:
+    Description: CostCenter Tag Value
+    Type: String
+    Default: "5205060"
+  pMLPSTag:
+    Description: MLPS Tag Value
+    Type: String
+    Default: "No"
+  pEnvironmentTag:
+    Description: Environment Tag Value
+    Type: String
+    Default: "DEV"
+  pDataClassificationTag:
+    Description: Data Classification Tag Value
+    Type: String
+    Default: "Yellow"
+  pBusinessAreaTag:
+    Description: Business Area Tag Value
+    Type: String
+    Default: "Commercial"
+  pLevel1BusinessAreaTag:
+    Description: Level 1 Business Area Tag Value
+    Type: String
+    Default: "IBU"
+  pDeveloper:
+    Description: Code developer
+    Type: String
+    Default: Jack.Shen
+    AllowedValues:
+      - Green.Huang
+      - Simon.Xu
+      - Jack.Shen
+      - Guoshu.Wan
+      - Robin.Zhong
+  pReviewer:
+    Description: Code Reviewer
+    Type: String
+    Default: Simon.Xu
+    AllowedValues:
+      - Nik.Ni
+      - Green.Huang
+      - Simon.Xu
+      - Jack.Shen
+      - Guoshu.Wan
+      - Robin.Zhong
+Resources:
+  rTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Ref pTopicName
+      DisplayName: "CloudOps Alerts"
+      KmsMasterKeyId:
+        Fn::ImportValue: !Sub '${pKmsStackName}:KeyArn'
+      Tags:
+        - Key: "Name"
+          Value: !Ref pTopicName
+        - Key: "ApplName"
+          Value: !Ref pApplNameTag
+        - Key: "AdminTeam"
+          Value: !Ref pAdminTeamTag
+        - Key: "ApplicationCi"
+          Value: !Ref pApplicationCiTag
+        - Key: "PrimaryItContact"
+          Value: !Ref pPrimaryItContactTag
+        - Key: "SNOWRequestId"
+          Value: !Ref pSNOWRequestIdTag
+        - Key: "SystemOwner"
+          Value: !Ref pSystemOwnerTag
+        - Key: "SystemCustodian"
+          Value: !Ref pSystemCustodianTag
+        - Key: "CostCenter"
+          Value: !Ref pCostCenterTag
+        - Key: "MLPS"
+          Value: !Ref pMLPSTag
+        - Key: "Environment"
+          Value: !Ref pEnvironmentTag
+        - Key: "DataClassification"
+          Value: !Ref pDataClassificationTag
+        - Key: "BusinessArea"
+          Value: !Ref pBusinessAreaTag
+        - Key: "Level1BusinessArea"
+          Value: !Ref pLevel1BusinessAreaTag
+  rTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref rTopic
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudWatchAlarmsPublish
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref rTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: sns:Publish
+            Resource: !Ref rTopic
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+  rEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref rTopic
+      Protocol: email-json
+      Endpoint: !Ref pAlertEmail
+Outputs:
+  TopicArn:
+    Description: ARN of the SNS topic
+    Value: !Ref rTopic
+    Export:
+      Name: !Sub ${AWS::StackName}:TopicArn
+  TopicName:
+    Description: Name of the SNS topic
+    Value: !GetAtt rTopic.TopicName
+    Export:
+      Name: !Sub ${AWS::StackName}:TopicName
+  StackContact:
+    Value: !Ref pDeveloper
