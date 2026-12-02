@@ -1,7 +1,7 @@
 ####################################################################################
 # Description:                                                                     #
 # Security group of the aws-mcp internet-facing ALB. Inbound only from the         #
-# Cloudflare prefix list; outbound only to the container port inside the VPC.      #
+# Cloudflare prefix list; outbound unrestricted for ALB and target traffic.        #
 #                                                                                  #
 # Please update:                                                                   #
 #     1, Change information                                                        #
@@ -24,8 +24,6 @@ Metadata:
         Parameters:
           - pSecurityGroupName
           - pVPC
-          - pVpcCidr
-          - pContainerPort
       -
         Label:
           default: Upstream Stacks
@@ -64,16 +62,6 @@ Parameters:
     Description: VPC ID (ChinaDevelopment-2VPC)
     Type: "AWS::EC2::VPC::Id"
     Default: "vpc-0c748129d3dc6da22"
-  pVpcCidr:
-    Description: CIDR of the VPC, the only outbound destination of the ALB
-    Type: String
-    Default: "10.136.160.0/21"
-  pContainerPort:
-    Description: Container port the ALB forwards to
-    Type: Number
-    Default: 8000
-    MinValue: 1
-    MaxValue: 65535
   pPrefixListStackName:
     Description: Stack that exports the Cloudflare prefix list (PrefixListId)
     Type: String
@@ -167,11 +155,9 @@ Resources:
             Fn::ImportValue: !Sub '${pPrefixListStackName}:PrefixListId'
           Description: HTTPS from Cloudflare
       SecurityGroupEgress:
-        - IpProtocol: tcp
-          FromPort: !Ref pContainerPort
-          ToPort: !Ref pContainerPort
-          CidrIp: !Ref pVpcCidr
-          Description: To ECS tasks in the VPC
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+          Description: Unrestricted outbound IPv4
       Tags:
         - Key: "Name"
           Value: !Ref pSecurityGroupName
